@@ -53,7 +53,7 @@ class User extends Observer{
             }
         }
 
-        return total;
+        return Math.abs(total);
     }
 }
 
@@ -120,7 +120,7 @@ class PercentageSplit extends SplitStrategy{
         ArrayList<Split> splits = new ArrayList<>();
 
         for(int i = 0; i < userIDs.size(); i ++){
-            splits.add(new Split(userIDs.get(i), totalAmount * values.get(i)));
+            splits.add(new Split(userIDs.get(i), totalAmount * (values.get(i) / 100)));
         }
 
         return splits;
@@ -175,11 +175,22 @@ class Group{
             throw new RuntimeException("User is not part of group");
         }
 
+        if(!canUserLeaveGroup(userID)){
+            throw new RuntimeException("User cannot be removed because he owes money");
+        }
+
         for(User user: this.members){
             if(user.userID.equals(userID)){
                 this.members.remove(user);
                 this.groupBalances.remove(userID);
-                return;
+            }
+        }
+
+        for(User user: this.members){
+            for(String groupMember: groupBalances.get(user.userID).keySet()){
+                if(groupMember.equals(userID)){
+                    groupBalances.get(user.userID).remove(groupMember);
+                }
             }
         }
     }
@@ -191,7 +202,7 @@ class Group{
     }
 
     public boolean isMember(String userID){
-       return groupBalances.containsKey(userID);
+       return this.groupBalances.containsKey(userID);
     }
 
     public void updateGroupBalance(String from, String to, double amount){
@@ -199,13 +210,17 @@ class Group{
             throw new RuntimeException("Sender or receiver is not part of the group");
         }
 
-        groupBalances.get(from).put(to, groupBalances.get(from).getOrDefault(to, 0.0) - amount);
-        groupBalances.get(to).put(from, groupBalances.get(to).getOrDefault(from, 0.0) + amount);
+        this.groupBalances.get(from).put(to, this.groupBalances.get(from).getOrDefault(to, 0.0) - amount);
+        this.groupBalances.get(to).put(from, this.groupBalances.get(to).getOrDefault(from, 0.0) + amount);
     }
 
     public boolean canUserLeaveGroup(String userID){
+        if(!isMember(userID)){
+            throw new RuntimeException("User is not part of the group");
+        }
+
         for(double owedAmount: groupBalances.get(userID).values()){
-            if(owedAmount > 0.0){
+            if(owedAmount != 0.0){
                 return false;
             }
         }
@@ -214,6 +229,10 @@ class Group{
     }
 
     public HashMap<String, Double> getUserBalances(String userID){
+        if(!isMember(userID)){
+            throw new RuntimeException("User is not part of the group");
+        }
+        
         return groupBalances.get(userID);
     }
 
@@ -221,7 +240,15 @@ class Group{
         ArrayList<Split> splits = SplitFactory.getSplitStrategy(splitType).calculateSplit(amount, users, splitValues);
         Expense expense = new Expense(description, amount, paidBy, splits, groupID);
 
-        groupExpenses.put(expense.expenseID, expense);
+        this.groupExpenses.put(expense.expenseID, expense);
+
+        for(String user: users){
+            if(user.equals(paidBy)){
+                continue;
+            }
+
+            this.groupBalances.get(paidBy).put(user, this.groupBalances.get(paidBy).getOrDefault(user, 0.0) + amount);
+        }
     }
 
     public void settlePayment(String from, String to, double amount){
