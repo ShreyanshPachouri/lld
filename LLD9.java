@@ -183,15 +183,13 @@ class Group{
             if(user.userID.equals(userID)){
                 this.members.remove(user);
                 this.groupBalances.remove(userID);
+                break;
             }
         }
 
         for(User user: this.members){
-            for(String groupMember: groupBalances.get(user.userID).keySet()){
-                if(groupMember.equals(userID)){
-                    groupBalances.get(user.userID).remove(groupMember);
-                }
-            }
+            this.groupBalances.get(user.userID).remove(userID);
+            break;
         }
     }
 
@@ -232,11 +230,15 @@ class Group{
         if(!isMember(userID)){
             throw new RuntimeException("User is not part of the group");
         }
-        
+
         return groupBalances.get(userID);
     }
 
     public void addExpense(String description, double amount, String paidBy, ArrayList<String> users, SplitType splitType, ArrayList<Double> splitValues){
+        if(!isMember(paidBy)){
+            throw new RuntimeException("User is not part of the group");
+        }
+
         ArrayList<Split> splits = SplitFactory.getSplitStrategy(splitType).calculateSplit(amount, users, splitValues);
         Expense expense = new Expense(description, amount, paidBy, splits, groupID);
 
