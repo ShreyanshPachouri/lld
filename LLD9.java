@@ -272,3 +272,107 @@ class Group{
         throw new RuntimeException("User is not a part of this group");
     }
 }
+
+class Splitwise{
+    HashMap<String, User> users;
+    HashMap<String, Group> groups;
+    HashMap<String, Expense> expenses;
+    private static Splitwise instance;
+
+    private Splitwise(){
+        this.users = new HashMap<>();
+        this.groups = new HashMap<>();
+        this.expenses = new HashMap<>();
+    }
+
+    private static synchronized Splitwise getInstance(){
+        if(instance == null){
+            instance = new Splitwise();
+        }
+
+        return instance;
+    }
+
+    public void createUser(String name, String email){
+        User user = new User(name, email);
+        this.users.put(name, user);
+    }
+
+    public User getUser(String userID){
+        if(!this.users.containsKey(userID)){
+            throw new RuntimeException("User does not exist");
+        }
+
+        return this.users.get(userID);
+    }
+
+    public void createGroup(String groupName){
+        Group group = new Group(groupName);
+        this.groups.put(groupName, group);
+    }
+
+    public Group getGroup(String groupID){
+        if(!this.groups.containsKey(groupID)){
+            throw new RuntimeException("Group does not exist");
+        }
+
+        return this.groups.get(groupID);
+    }
+
+    public void addUserToGroup(String userID, String groupID){
+        if(!this.users.containsKey(userID) || !this.groups.containsKey(groupID)){
+            throw new RuntimeException("User or group does not exist");
+        }
+
+        this.groups.get(groupID).addMember(this.users.get(userID));
+    }
+
+    public void removeUserFromGroup(String userID, String groupID){
+        if(!this.users.containsKey(userID) || !this.groups.containsKey(groupID)){
+            throw new RuntimeException("User or group does not exist");
+        }
+
+        this.groups.get(groupID).removeMember(userID);
+    }
+
+    public void addExpenseToGroup(String groupID, String description, double amount, String paidBy, ArrayList<String> users, SplitType splitType, ArrayList<Double> splitValues){
+        if(!this.users.containsKey(paidBy) || !this.groups.containsKey(groupID)){
+            throw new RuntimeException("User or group does not exist");
+        }
+
+        this.groups.get(groupID).addExpense(description, amount, paidBy, users, splitType, splitValues);
+    }
+
+    public void settlePaymentInGroup(String groupID, String from, String to, double amount){
+        if(!this.users.containsKey(from) || !this.groups.containsKey(groupID) || !this.groups.containsKey(to)){
+            throw new RuntimeException("User or group does not exist");
+        }
+
+        this.groups.get(groupID).settlePayment(from, to, amount);
+    }
+
+    public void addIndividualExpense(String description, double amount, String paidBy, String paidTo, SplitType splitType, ArrayList<Double> splitValues){
+        if(!this.users.containsKey(paidBy) || !this.users.containsKey(paidBy)){
+            throw new RuntimeException("User or group does not exist");
+        }
+
+        this.users.get(paidBy).updateBalance(paidTo, amount);
+        this.users.get(paidTo).updateBalance(paidBy, -amount);
+    }
+
+    public double showUserBalance(String userID){
+        if(!this.users.containsKey(userID)){
+            throw new RuntimeException("User or group does not exist");
+        }
+
+        return this.users.get(userID).getTotalOwed() - this.users.get(userID).getTotalOwing();
+    }
+
+    public HashMap<String, HashMap<String, Double>> showGroupBalances(String groupID){
+        if(!this.groups.containsKey(groupID)){
+            throw new RuntimeException("User or group does not exist");
+        }
+
+        return this.groups.get(groupID).showGroupBalances();
+    }
+}
