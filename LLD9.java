@@ -191,13 +191,7 @@ class Group{
     }
 
     public boolean isMember(String userID){
-        for(User user: this.members){
-            if(user.userID.equals(userID)){
-                return true;
-            }
-        }
-
-        return false;
+       return groupBalances.containsKey(userID);
     }
 
     public void updateGroupBalance(String from, String to, double amount){
@@ -205,6 +199,47 @@ class Group{
             throw new RuntimeException("Sender or receiver is not part of the group");
         }
 
-        this.groupBalances.put(from).put(to, this.groupBalances.get(to).getOrDefault(from, 0.0) + amount);
+        groupBalances.get(from).put(to, groupBalances.get(from).getOrDefault(to, 0.0) - amount);
+        groupBalances.get(to).put(from, groupBalances.get(to).getOrDefault(from, 0.0) + amount);
+    }
+
+    public boolean canUserLeaveGroup(String userID){
+        for(double owedAmount: groupBalances.get(userID).values()){
+            if(owedAmount > 0.0){
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    public HashMap<String, Double> getUserBalances(String userID){
+        return groupBalances.get(userID);
+    }
+
+    public void addExpense(String description, double amount, String paidBy, ArrayList<String> users, SplitType splitType, ArrayList<Double> splitValues){
+        ArrayList<Split> splits = SplitFactory.getSplitStrategy(splitType).calculateSplit(amount, users, splitValues);
+        Expense expense = new Expense(description, amount, paidBy, splits, groupID);
+
+        groupExpenses.put(expense.expenseID, expense);
+    }
+
+    public void settlePayment(String from, String to, double amount){
+        updateGroupBalance(from, to, amount);
+        notifyMembers("User " + from + " has paid " + amount + " rupees " + " to " + to);
+    }
+
+    public HashMap<String, HashMap<String, Double>> showGroupBalances(){
+        return groupBalances;
+    }
+
+    public User getUserByUserID(String userID){
+        for(User user: this.members){
+            if(user.userID.equals(userID)){
+                return user;
+            }
+        }
+
+        throw new RuntimeException("User is not a part of this group");
     }
 }
