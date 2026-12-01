@@ -1,0 +1,210 @@
+import java.util.*;
+
+enum SplitType{
+    EQUAL,
+    EXACT,
+    PERCENTAGE
+}
+
+abstract class Observer{
+    public abstract void update(String message);
+}
+
+class User extends Observer{
+    static int nextUserID = 1;
+    String userID;
+    String name;
+    String email;
+    HashMap<String, Double> balances;
+
+    public User(String name, String email){
+        this.userID = Integer.toString(nextUserID ++);
+        this.name = name;
+        this.email = email;
+        this.balances = new HashMap<>();
+    }
+
+    public void update(String message){
+        System.out.println(message);
+    }
+
+    public void updateBalance(String otherUserID, double amount){
+        this.balances.put(otherUserID, this.balances.getOrDefault(otherUserID, 0.0) + amount);
+    }
+
+    public double getTotalOwed(){
+        double total = 0.0;
+
+        for(String otherUserID: balances.keySet()){
+            if(balances.get(otherUserID) > 0.0){
+                total += balances.get(otherUserID);
+            }
+        }
+
+        return total;
+    }
+
+    public double getTotalOwing(){
+        double total = 0.0;
+
+        for(String otherUserID: balances.keySet()){
+            if(balances.get(otherUserID) < 0.0){
+                total += balances.get(otherUserID);
+            }
+        }
+
+        return total;
+    }
+}
+
+class Split{
+    String userID;
+    double amount;
+
+    public Split(String userID, double amount){
+        this.userID = userID;
+        this.amount = amount;
+    }
+}
+
+class Expense{
+    static int nextExpenseID = 1;
+    String expenseID;
+    String description;
+    double totalAmount;
+    String paidByUserID;
+    ArrayList<Split> splits;
+    String groupID;
+
+    public Expense(String description, double totalAmount, String paidByUserID, ArrayList<Split> splits, String groupID){
+        this.expenseID = Integer.toString(nextExpenseID ++);
+        this.description = description;
+        this.totalAmount = totalAmount;
+        this.paidByUserID = paidByUserID;
+        this.splits = splits;
+        this.groupID = groupID;
+    }
+}
+
+abstract class SplitStrategy{
+    public abstract ArrayList<Split> calculateSplit(double totalAmount, ArrayList<String> userIDs, ArrayList<Double> values);
+}
+
+class EqualSplit extends SplitStrategy{
+    public ArrayList<Split> calculateSplit(double totalAmount, ArrayList<String> userIDs, ArrayList<Double> values){
+        ArrayList<Split> splits = new ArrayList<>();
+        double share = totalAmount / userIDs.size();
+
+        for(String userID: userIDs){
+            splits.add(new Split(userID, share));
+        }
+
+        return splits;
+    }
+}
+
+class ExactSplit extends SplitStrategy{
+    public ArrayList<Split> calculateSplit(double totalAmount, ArrayList<String> userIDs, ArrayList<Double> values){
+        ArrayList<Split> splits = new ArrayList<>();
+
+        for(int i = 0; i < userIDs.size(); i ++){
+            splits.add(new Split(userIDs.get(i), values.get(i)));
+        }
+
+        return splits;
+    }
+}
+
+class PercentageSplit extends SplitStrategy{
+    public ArrayList<Split> calculateSplit(double totalAmount, ArrayList<String> userIDs, ArrayList<Double> values){
+        ArrayList<Split> splits = new ArrayList<>();
+
+        for(int i = 0; i < userIDs.size(); i ++){
+            splits.add(new Split(userIDs.get(i), totalAmount * values.get(i)));
+        }
+
+        return splits;
+    }
+}
+
+class SplitFactory{
+    public static SplitStrategy getSplitStrategy(SplitType splitType){
+        if(splitType.equals(SplitType.EQUAL)){
+            return new EqualSplit();
+        }
+
+        else if(splitType.equals(SplitType.EXACT)){
+            return new ExactSplit();
+        }
+
+        else if(splitType.equals(SplitType.PERCENTAGE)){
+            return new PercentageSplit();
+        }
+
+        throw new RuntimeException("Invalid strategy type");
+    }
+}
+
+class Group{
+    static int nextGroupID = 1;
+    String groupID;
+    String name;
+    ArrayList<User> members;
+    HashMap<String, Expense> groupExpenses;
+    HashMap<String, HashMap<String, Double>> groupBalances;
+
+    public Group(String name){
+        this.name = name;
+        this.groupID = Integer.toString(nextGroupID ++);
+        this.members = new ArrayList<>();
+        this.groupExpenses = new HashMap<>();
+        this.groupBalances = new HashMap<>();
+    }
+
+    public void addMember(User user){
+        if(isMember(user.userID)){
+            throw new RuntimeException("User is already part of the group");
+        }
+
+        this.members.add(user);
+        this.groupBalances.put(user.userID, new HashMap<>());
+    }
+
+    public void removeMember(String userID){
+        if(!isMember(userID)){
+            throw new RuntimeException("User is not part of group");
+        }
+
+        for(User user: this.members){
+            if(user.userID.equals(userID)){
+                this.members.remove(user);
+                this.groupBalances.remove(userID);
+                return;
+            }
+        }
+    }
+
+    public void notifyMembers(String message){
+        for(User user: this.members){
+            user.update(message);
+        }
+    }
+
+    public boolean isMember(String userID){
+        for(User user: this.members){
+            if(user.userID.equals(userID)){
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public void updateGroupBalance(String from, String to, double amount){
+        if(!isMember(to) || !isMember(from)){
+            throw new RuntimeException("Sender or receiver is not part of the group");
+        }
+
+        this.groupBalances.put(from).put(to, this.groupBalances.get(to).getOrDefault(from, 0.0) + amount);
+    }
+}
