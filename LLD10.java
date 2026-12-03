@@ -63,7 +63,7 @@ class NoCoinState extends VendingMachineState{
     public VendingMachineState refillMachine(VendingMachine vendingMachine, int quantity){
         if(quantity <= 0){
             System.out.println("Why refilling with non-positive quantity?");
-            return new SoldOutState();
+            return new NoCoinState();
         }
 
         vendingMachine.quantity += quantity;
@@ -107,6 +107,11 @@ class HasCoinState extends VendingMachineState{
     }
 
     public VendingMachineState refillMachine(VendingMachine vendingMachine, int quantity){
+        if(quantity <= 0){
+            System.out.println("Why refilling with non-positive quantity?");
+            return new HasCoinState();
+        }
+
         System.out.println("Machine refilled with " + quantity + " units");
         vendingMachine.quantity += quantity;
         return new HasCoinState();
