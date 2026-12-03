@@ -4,7 +4,7 @@ class VendingMachine{
     int quantity;
 
     public VendingMachine(){
-        this.vendingMachineState = new NoCoinState();
+        this.vendingMachineState = new SoldOutState();
         this.coins = 0;
         this.quantity = 0;
     }
@@ -69,6 +69,10 @@ class HasCoinState extends VendingMachineState{
     }
 
     public VendingMachineState selectItem(VendingMachine vendingMachine){
+        if(vendingMachine.coins != 20){
+            return new HasCoinState();
+        }
+
         return new DispenseState();
     }
 
@@ -77,10 +81,11 @@ class HasCoinState extends VendingMachineState{
     }
 
     public VendingMachineState returnCoins(VendingMachine vendingMachine, int coins){
-        if(coins == vendingMachine.coins){
-            vendingMachine.coins -= coins;
+        if(coins >= vendingMachine.coins){
+            vendingMachine.coins -= Math.min(coins, vendingMachine.coins);
             return new NoCoinState();
         }
+
 
         vendingMachine.coins -= coins;
         return new HasCoinState();
@@ -101,11 +106,14 @@ class DispenseState extends VendingMachineState{
     }
 
     public VendingMachineState dispense(VendingMachine vendingMachine){
-        if(vendingMachine.quantity < 1){
+        if(vendingMachine.quantity == 1){
+            vendingMachine.quantity --;
+            vendingMachine.coins = 0;
             return new SoldOutState();
         }
 
         vendingMachine.quantity --;
+        vendingMachine.coins = 0;
         return new NoCoinState();
     }
 
@@ -140,4 +148,3 @@ class SoldOutState extends VendingMachineState{
         return new NoCoinState();
     }
 }
-
