@@ -121,6 +121,10 @@ class StandardRules extends RuleStrategy{
             }
         }
 
+        if(diagonalWin){
+            return true;
+        }
+
         for(int row = 0, column = board.size - 1; row < board.size && column >= 0; row ++, column --){
             if(board.grid[row][column] != symbol){
                 diagonalWin = false;
