@@ -37,6 +37,7 @@ class Board{
     public void placeMark(int row, int column, Symbol symbol){
         if(row >= this.size || column >= this.size || row < 0 || column < 0){
             System.out.println("Cell is out of bounds");
+            return;
         }
 
         this.grid[row][column] = symbol;
@@ -58,10 +59,11 @@ class Player{
     Symbol symbol;
     int score;
 
-    public Player(String name){
+    public Player(String name, Symbol symbol){
         this.id = nextID ++;
         this.name = name;
         this.score = 0;
+        this.symbol = symbol;
     }
 }
 
@@ -111,13 +113,21 @@ class StandardRules extends RuleStrategy{
             }
         }
 
+        boolean diagonalWin = true;
+
         for(int row = 0, column = 0; row < board.size && column < board.size; row ++, column ++){
             if(board.grid[row][column] != symbol){
-                return false;
+                diagonalWin = false;
             }
         }
 
-        return false;
+        for(int row = 0, column = board.size - 1; row < board.size && column >= 0; row ++, column --){
+            if(board.grid[row][column] != symbol){
+                diagonalWin = false;
+            }
+        }
+
+        return diagonalWin;
     }
 
     public boolean checkDraw(Board board){
@@ -177,7 +187,7 @@ class Game{
         while(!this.isGameOver){
             this.board.display();
 
-            Player currentPlayer = this.players.peekFirst();
+            Player currentPlayer = this.players.pollFirst();
             char currentPlayerMark = currentPlayer.symbol.mark;
             notify("Current turn: " + currentPlayer.name + " with mark " + currentPlayerMark);
 
@@ -203,6 +213,7 @@ class Game{
                 notify(currentPlayer + " with mark " + currentPlayerMark + " has won the game.");
                 currentPlayer.score += 3;
                 isGameOver = true;
+                break;
             }
 
             boolean isDrawn = this.ruleStrategy.checkDraw(board);
@@ -213,7 +224,7 @@ class Game{
                 currentPlayer.score ++;
 
                 while(players.size() > 0){
-                    Player player = players.peekFirst();
+                    Player player = players.pollFirst();
                     player.score ++;
                 }
             }
